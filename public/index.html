@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurveyCall Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:#f5f0e8; --paper:#faf8f4; --ink:#1a1612; --ink2:#3d3630;
+  --muted:#8c7f72; --border:#ddd5c8; --border2:#ede8e0;
+  --accent:#c84b2f; --blue:#2c4a7c; --green:#2a6049; --gold:#b8860b;
+  --surface:#ffffff; --red:#c84b2f;
+  --shadow:0 2px 16px rgba(26,22,18,0.08);
+  --shadow-lg:0 8px 40px rgba(26,22,18,0.14);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;}
+
+header{background:var(--ink);color:var(--cream);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+.logo{font-family:'DM Serif Display',serif;font-size:1.5rem;display:flex;align-items:center;gap:12px;}
+.logo-badge{background:var(--accent);color:white;font-family:'DM Mono',monospace;font-size:0.6rem;padding:3px 8px;border-radius:4px;letter-spacing:0.1em;}
+.server-status{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:0.72rem;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#555;}
+.status-dot.online{background:#4caf82;animation:pulse 1.8s infinite;}
+.status-dot.offline{background:#c84b2f;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,175,130,0.4)}50%{box-shadow:0 0 0 5px rgba(76,175,130,0)}}
+
+.app{display:grid;grid-template-columns:320px 1fr;min-height:calc(100vh - 64px);}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:28px 24px;overflow-y:auto;}
+.main{padding:32px;overflow-y:auto;}
+
+.section-label{font-family:'DM Mono',monospace;font-size:0.62rem;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border2);}
+
+label.fl{display:block;font-size:0.72rem;font-weight:600;color:var(--ink2);margin-bottom:5px;letter-spacing:0.02em;text-transform:uppercase;font-family:'DM Mono',monospace;}
+input,select,textarea{width:100%;padding:9px 12px;background:var(--cream);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:'Outfit',sans-serif;font-size:0.88rem;outline:none;transition:border-color 0.15s,box-shadow 0.15s;margin-bottom:14px;}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(44,74,124,0.1);background:white;}
+textarea{resize:vertical;min-height:72px;}
+.field-row{display:flex;gap:8px;}
+.field-row>*{flex:1;}
+.divider{border:none;border-top:1px solid var(--border2);margin:20px 0;}
+
+.mode-toggle{display:flex;background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px;}
+.mode-btn{flex:1;padding:8px;text-align:center;border-radius:7px;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;color:var(--muted);font-family:'DM Mono',monospace;}
+.mode-btn.active{background:var(--ink);color:var(--cream);}
+.form-section{display:none;}
+.form-section.active{display:block;}
+
+.btn-cta{width:100%;padding:12px;background:var(--ink);color:var(--cream);border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:700;font-size:0.9rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-cta:hover{background:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow);}
+.btn-cta:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-cta.schedule-btn{background:var(--blue);}
+.btn-cta.schedule-btn:hover{background:#1d3560;}
+
+.info-chip{background:rgba(44,74,124,0.08);border:1px solid rgba(44,74,124,0.2);border-radius:8px;padding:10px 14px;font-size:0.76rem;color:var(--blue);line-height:1.5;margin-bottom:14px;}
+.error-chip{background:rgba(200,75,47,0.08);border:1px solid rgba(200,75,47,0.2);border-radius:8px;padding:10px 14px;font-size:0.76rem;color:var(--accent);line-height:1.5;margin-bottom:14px;display:none;}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.s1::before{background:var(--blue)}.s2::before{background:var(--green)}.s3::before{background:var(--gold)}.s4::before{background:var(--accent)}
+.stat-value{font-family:'DM Serif Display',serif;font-size:2.2rem;color:var(--ink);line-height:1;margin-bottom:4px;}
+.stat-label{font-size:0.72rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:0.08em;}
+
+.active-call-card{background:var(--ink);color:var(--cream);border-radius:16px;padding:24px 28px;margin-bottom:24px;display:none;align-items:center;gap:24px;box-shadow:var(--shadow-lg);animation:slideDown 0.3s ease;}
+.active-call-card.visible{display:flex;}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.call-avatar{width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;position:relative;}
+.call-avatar::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(76,175,130,0.5);animation:ringP 1.5s ease-in-out infinite;}
+@keyframes ringP{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.1);opacity:0.4}}
+.call-meta{flex:1;}
+.call-name{font-family:'DM Serif Display',serif;font-size:1.2rem;}
+.call-num{font-family:'DM Mono',monospace;font-size:0.78rem;color:rgba(245,240,232,0.6);}
+.call-tag{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 12px;font-size:0.7rem;font-family:'DM Mono',monospace;margin-top:6px;}
+.tag-connecting{background:rgba(184,134,11,0.2);color:#e6b422;}
+.tag-connected{background:rgba(76,175,130,0.2);color:#4caf82;}
+.call-timer{font-family:'DM Mono',monospace;font-size:2rem;font-weight:500;text-align:center;}
+.call-controls{display:flex;gap:10px;}
+.ctrl{width:44px;height:44px;border-radius:12px;border:none;background:rgba(255,255,255,0.1);color:white;font-size:1rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;}
+.ctrl:hover{background:rgba(255,255,255,0.2);}
+.ctrl.end{background:var(--accent);}
+.ctrl.end:hover{background:#a83820;}
+
+.content-grid{display:grid;grid-template-columns:1fr 360px;gap:20px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;}
+.panel-head{padding:18px 22px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-family:'DM Serif Display',serif;font-size:1.1rem;}
+.panel-body{padding:20px 22px;}
+
+.log-table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+.log-table th{font-family:'DM Mono',monospace;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border2);text-align:left;background:var(--cream);}
+.log-table td{padding:12px 14px;border-bottom:1px solid var(--border2);vertical-align:middle;}
+.log-table tr:last-child td{border-bottom:none;}
+.log-table tr:hover td{background:var(--cream);}
+.status-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.68rem;font-family:'DM Mono',monospace;}
+.pill-calling{background:rgba(184,134,11,0.12);color:var(--gold);}
+.pill-in-progress,.pill-connected{background:rgba(42,96,73,0.12);color:var(--green);}
+.pill-completed{background:rgba(140,127,114,0.12);color:var(--muted);}
+.pill-failed,.pill-busy,.pill-no-answer{background:rgba(200,75,47,0.12);color:var(--red);}
+.pill-scheduled{background:rgba(44,74,124,0.12);color:var(--blue);}
+
+.queue-list{display:flex;flex-direction:column;gap:10px;}
+.queue-item{background:var(--cream);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.q-time{text-align:center;background:var(--ink);color:var(--cream);border-radius:8px;padding:8px 10px;min-width:56px;flex-shrink:0;}
+.q-time-h{font-family:'DM Mono',monospace;font-size:0.9rem;line-height:1;}
+.q-time-d{font-size:0.58rem;color:rgba(245,240,232,0.5);margin-top:2px;}
+.q-info{flex:1;}
+.q-name{font-weight:600;font-size:0.86rem;}
+.q-phone{font-family:'DM Mono',monospace;font-size:0.74rem;color:var(--muted);}
+.btn-remove{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:0.9rem;transition:all 0.15s;}
+.btn-remove:hover{background:rgba(200,75,47,0.1);color:var(--accent);}
+
+.export-options{display:flex;flex-direction:column;gap:10px;}
+.export-btn{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--cream);border:1px solid var(--border2);border-radius:10px;cursor:pointer;transition:all 0.2s;text-align:left;font-family:'Outfit',sans-serif;width:100%;}
+.export-btn:hover{border-color:var(--blue);background:white;transform:translateX(3px);}
+.export-icon{font-size:1.4rem;flex-shrink:0;}
+.export-label{font-weight:600;font-size:0.86rem;color:var(--ink);}
+.export-desc{font-size:0.7rem;color:var(--muted);margin-top:1px;}
+
+.empty-state{text-align:center;padding:40px 24px;color:var(--muted);}
+.empty-icon{font-size:2rem;margin-bottom:10px;opacity:0.4;}
+.empty-text{font-size:0.84rem;}
+
+.toast{position:fixed;bottom:28px;right:28px;background:var(--ink);color:var(--cream);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:10px;font-size:0.84rem;z-index:9999;transform:translateY(80px) scale(0.95);opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);box-shadow:var(--shadow-lg);max-width:320px;}
+.toast.show{transform:translateY(0) scale(1);opacity:1;}
+
+.schedule-row{display:flex;gap:8px;}
+.schedule-row input{margin-bottom:0;}
+
+@media(max-width:900px){.app{grid-template-columns:1fr}.stats-row{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SurveyCall <span class="logo-badge">PRO</span></div>
+  <div class="server-status">
+    <div class="status-dot" id="serverDot"></div>
+    <span id="serverStatusText" style="color:#6b6058">Checking server…</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="section-label">Twilio Credentials</div>
+    <div class="info-chip">🔐 Enter your Twilio Account SID + Auth Token. Stored only in your browser session.</div>
+    <div class="error-chip" id="errorChip"></div>
+
+    <label class="fl">Account SID</label>
+    <input type="text" id="accountSid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+    <label class="fl">Auth Token</label>
+    <input type="password" id="authToken" placeholder="your auth token">
+    <label class="fl">Your Twilio Number (From)</label>
+    <input type="text" id="fromNumber" placeholder="+15550001234">
+
+    <div class="divider"></div>
+
+    <div class="section-label">Call Mode</div>
+    <div class="mode-toggle">
+      <div class="mode-btn active" id="modeInstant" onclick="setMode('instant')">⚡ Instant</div>
+      <div class="mode-btn" id="modeSchedule" onclick="setMode('schedule')">🕐 Schedule</div>
+    </div>
+
+    <!-- Instant -->
+    <div class="form-section active" id="instantForm">
+      <label class="fl">Country</label>
+      <select id="countrySelect" onchange="document.getElementById('dialPrefix').value=this.value">
+        <option value="+1">🇺🇸 United States (+1)</option>
+        <option value="+44">🇬🇧 United Kingdom (+44)</option>
+        <option value="+91">🇮🇳 India (+91)</option>
+        <option value="+61">🇦🇺 Australia (+61)</option>
+        <option value="+49">🇩🇪 Germany (+49)</option>
+        <option value="+33">🇫🇷 France (+33)</option>
+        <option value="+81">🇯🇵 Japan (+81)</option>
+        <option value="+55">🇧🇷 Brazil (+55)</option>
+        <option value="+971">🇦🇪 UAE (+971)</option>
+        <option value="+65">🇸🇬 Singapore (+65)</option>
+      </select>
+      <label class="fl">Mobile Number</label>
+      <div class="field-row" style="margin-bottom:14px">
+        <input type="text" id="dialPrefix" value="+1" style="max-width:72px;flex:none;margin-bottom:0">
+        <input type="tel" id="phoneNumber" placeholder="555 123 4567" style="margin-bottom:0">
+      </div>
+      <label class="fl">Respondent Name</label>
+      <input type="text" id="respName" placeholder="John Doe">
+      <label class="fl">Greeting Message</label>
+      <textarea id="greetingMsg" placeholder="Hello, this is a research survey call...">Hello, this is a research survey call. Thank you for participating. Your interviewer will be with you shortly.</textarea>
+      <button class="btn-cta" onclick="initiateCall()" id="callBtn">📞 &nbsp; Call Now</button>
+    </div>
+
+    <!-- Schedule -->
+    <div class="form-section" id="scheduleForm">
+      <label class="fl">Country</label>
+      <select id="sCountry" onchange="document.getElementById('sPrefix').value=this.value">
+        <option value="+1">🇺🇸 United States (+1)</option>
+        <option value="+44">🇬🇧 United Kingdom (+44)</option>
+        <option value="+91">🇮🇳 India (+91)</option>
+        <option value="+61">🇦🇺 Australia (+61)</option>
+        <option value="+49">🇩🇪 Germany (+49)</option>
+        <option value="+33">🇫🇷 France (+33)</option>
+        <option value="+81">🇯🇵 Japan (+81)</option>
+      </select>
+      <label class="fl">Mobile Number</label>
+      <div class="field-row" style="margin-bottom:14px">
+        <input type="text" id="sPrefix" value="+1" style="max-width:72px;flex:none;margin-bottom:0">
+        <input type="tel" id="sPhone" placeholder="555 123 4567" style="margin-bottom:0">
+      </div>
+      <label class="fl">Respondent Name</label>
+      <input type="text" id="sName" placeholder="Jane Smith">
+      <label class="fl">Date & Time</label>
+      <div class="schedule-row field-row" style="margin-bottom:14px">
+        <input type="date" id="schedDate" style="margin-bottom:0">
+        <input type="time" id="schedTime" style="margin-bottom:0">
+      </div>
+      <label class="fl">Priority</label>
+      <select id="schedPriority">
+        <option value="high">🔴 High</option>
+        <option value="medium" selected>🟡 Medium</option>
+        <option value="low">🔵 Low</option>
+      </select>
+      <button class="btn-cta schedule-btn" onclick="scheduleCall()">🕐 &nbsp; Schedule Call</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- Active call -->
+    <div class="active-call-card" id="activeCard">
+      <div class="call-avatar">👤</div>
+      <div class="call-meta">
+        <div class="call-name" id="activeName">—</div>
+        <div class="call-num" id="activeNum">—</div>
+        <div class="call-tag tag-connecting" id="callTag">⟳ Connecting…</div>
+      </div>
+      <div style="text-align:center">
+        <div class="call-timer" id="callTimer">00:00</div>
+        <div style="font-size:0.62rem;color:rgba(245,240,232,0.4);font-family:'DM Mono',monospace;margin-top:2px">DURATION</div>
+      </div>
+      <div class="call-controls">
+        <button class="ctrl" onclick="toggleMute()" id="muteBtn">🎤</button>
+        <button class="ctrl end" onclick="endCall()">📵</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card s1"><div class="stat-value" id="sTot">0</div><div class="stat-label">Total Calls</div></div>
+      <div class="stat-card s2"><div class="stat-value" id="sConn">0</div><div class="stat-label">Connected</div></div>
+      <div class="stat-card s3"><div class="stat-value" id="sSched">0</div><div class="stat-label">Scheduled</div></div>
+      <div class="stat-card s4"><div class="stat-value" id="sAvg">0s</div><div class="stat-label">Avg Duration</div></div>
+    </div>
+
+    <div class="content-grid">
+      <!-- Log + Export -->
+      <div>
+        <div class="panel" style="margin-bottom:20px">
+          <div class="panel-head">
+            <div class="panel-title">Call Log</div>
+            <button onclick="exportCSV()" style="background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:0.74rem;font-family:'DM Mono',monospace;color:var(--ink2);transition:border-color 0.2s" onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--border)'">↓ CSV</button>
+          </div>
+          <div id="logContainer">
+            <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No calls yet. Hit Call Now →</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Export Data</div></div>
+          <div class="panel-body">
+            <div class="export-options">
+              <button class="export-btn" onclick="exportCSV()">
+                <span class="export-icon">📊</span>
+                <div><div class="export-label">Call Log — CSV</div><div class="export-desc">All calls · Excel & Google Sheets compatible</div></div>
+              </button>
+              <button class="export-btn" onclick="exportJSON()">
+                <span class="export-icon">📄</span>
+                <div><div class="export-label">Full Session — JSON</div><div class="export-desc">Complete data with notes and metadata</div></div>
+              </button>
+              <button class="export-btn" onclick="exportSchedule()">
+                <span class="export-icon">🗓️</span>
+                <div><div class="export-label">Schedule Queue — CSV</div><div class="export-desc">Upcoming scheduled calls</div></div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Queue -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Schedule Queue</div>
+          <span style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted)" id="qCount">0 pending</span>
+        </div>
+        <div class="panel-body" id="queueContainer">
+          <div class="empty-state"><div class="empty-icon">🕐</div><div class="empty-text">No calls scheduled.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastIcon">✅</span><span id="toastMsg"></span></div>
+
+<script>
+// ── State ──
+let calls = [], scheduled = [], timerInterval = null, seconds = 0;
+let muted = false, connectedCount = 0, totalDuration = 0, currentCallSid = null;
+let statusPollInterval = null;
+
+const API = ''; // same origin — served by server.js
+
+// ── Init ──
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('schedDate').value = today;
+  document.getElementById('schedTime').value = '09:00';
+  checkServerHealth();
+});
+
+async function checkServerHealth() {
+  try {
+    const r = await fetch(API + '/api/health');
+    if (r.ok) {
+      document.getElementById('serverDot').className = 'status-dot online';
+      document.getElementById('serverStatusText').textContent = 'SERVER ONLINE';
+      document.getElementById('serverStatusText').style.color = '#4caf82';
+    }
+  } catch {
+    document.getElementById('serverDot').className = 'status-dot offline';
+    document.getElementById('serverStatusText').textContent = 'SERVER OFFLINE — run: node server.js';
+    document.getElementById('serverStatusText').style.color = '#c84b2f';
+  }
+}
+
+// ── Mode ──
+function setMode(m) {
+  ['instant','schedule'].forEach(x => {
+    document.getElementById('mode'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('active', x===m);
+    document.getElementById(x+'Form').classList.toggle('active', x===m);
+  });
+}
+
+// ── Call ──
+async function initiateCall() {
+  const phone  = document.getElementById('phoneNumber').value.trim();
+  const prefix = document.getElementById('dialPrefix').value.trim();
+  const name   = document.getElementById('respName').value.trim() || 'Respondent';
+  const from   = document.getElementById('fromNumber').value.trim();
+  const sid    = document.getElementById('accountSid').value.trim();
+  const auth   = document.getElementById('authToken').value.trim();
+  const msg    = document.getElementById('greetingMsg').value.trim();
+
+  if (!phone) { showError('Enter a phone number'); return; }
+  if (!from)  { showError('Enter your Twilio "From" number'); return; }
+  if (!sid || !auth) { showError('Enter your Twilio Account SID and Auth Token'); return; }
+
+  const to = prefix + phone.replace(/\D/g,'');
+  const callEntry = { id: Date.now(), number: to, name, time: now(), status: 'calling', duration: 0 };
+  calls.unshift(callEntry);
+  renderLog(); updateStats();
+
+  // Show active card
+  document.getElementById('activeCard').classList.add('visible');
+  document.getElementById('activeName').textContent = name;
+  document.getElementById('activeNum').textContent = to;
+  document.getElementById('callTag').className = 'call-tag tag-connecting';
+  document.getElementById('callTag').textContent = '⟳ Connecting…';
+  document.getElementById('callBtn').disabled = true;
+  document.getElementById('callBtn').textContent = '⏳ In progress…';
+
+  // Start UI timer
+  seconds = 0;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    seconds++;
+    document.getElementById('callTimer').textContent =
+      pad(Math.floor(seconds/60)) + ':' + pad(seconds%60);
+  }, 1000);
+
+  hideError();
+  toast(`Calling ${name}…`, '📞');
+
+  try {
+    const res = await fetch(API + '/api/call', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, from, accountSid: sid, authToken: auth, message: msg })
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || 'Call failed');
+
+    currentCallSid = data.callSid;
+    callEntry.callSid = data.callSid;
+    toast(`Call placed! SID: ${data.callSid.slice(0,12)}…`, '🟢');
+
+    // Poll status
+    statusPollInterval = setInterval(() => pollStatus(callEntry), 3000);
+
+  } catch (err) {
+    callEntry.status = 'failed';
+    clearInterval(timerInterval);
+    document.getElementById('activeCard').classList.remove('visible');
+    document.getElementById('callBtn').disabled = false;
+    document.getElementById('callBtn').innerHTML = '📞 &nbsp; Call Now';
+    renderLog(); updateStats();
+    showError('Error: ' + err.message);
+    toast('Call failed: ' + err.message, '❌');
+  }
+}
+
+async function pollStatus(callEntry) {
+  const sid  = document.getElementById('accountSid').value.trim();
+  const auth = document.getElementById('authToken').value.trim();
+  if (!callEntry.callSid) return;
+
+  try {
+    const res  = await fetch(API + '/api/call/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callSid: callEntry.callSid, accountSid: sid, authToken: auth })
+    });
+    const data = await res.json();
+    callEntry.status = data.status;
+
+    if (data.status === 'in-progress') {
+      document.getElementById('callTag').className = 'call-tag tag-connected';
+      document.getElementById('callTag').textContent = '🟢 Connected';
+      connectedCount = Math.max(connectedCount, 1);
+    }
+
+    if (['completed','failed','busy','no-answer','canceled'].includes(data.status)) {
+      clearInterval(statusPollInterval);
+      callEntry.duration = parseInt(data.duration) || seconds;
+      totalDuration += callEntry.duration;
+      endCallUI();
+    }
+
+    renderLog(); updateStats();
+  } catch {}
+}
+
+async function endCall() {
+  clearInterval(statusPollInterval);
+  const sid  = document.getElementById('accountSid').value.trim();
+  const auth = document.getElementById('authToken').value.trim();
+
+  if (currentCallSid) {
+    try {
+      await fetch(API + '/api/call/end', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callSid: currentCallSid, accountSid: sid, authToken: auth })
+      });
+    } catch {}
+  }
+
+  if (calls.length && !['completed','failed'].includes(calls[0].status)) {
+    calls[0].status = 'completed';
+    calls[0].duration = seconds;
+    totalDuration += seconds;
+  }
+  endCallUI();
+  renderLog(); updateStats();
+  toast('Call ended — ' + seconds + 's', '📵');
+}
+
+function endCallUI() {
+  clearInterval(timerInterval);
+  document.getElementById('activeCard').classList.remove('visible');
+  document.getElementById('callBtn').disabled = false;
+  document.getElementById('callBtn').innerHTML = '📞 &nbsp; Call Now';
+  document.getElementById('callTimer').textContent = '00:00';
+  currentCallSid = null;
+}
+
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? '🔇' : '🎤';
+  toast(muted ? 'Muted' : 'Unmuted', muted ? '🔇' : '🎤');
+}
+
+// ── Schedule ──
+function scheduleCall() {
+  const phone = document.getElementById('sPhone').value.trim();
+  const prefix = document.getElementById('sPrefix').value.trim();
+  const name = document.getElementById('sName').value.trim() || 'Respondent';
+  const date = document.getElementById('schedDate').value;
+  const time = document.getElementById('schedTime').value;
+  const priority = document.getElementById('schedPriority').value;
+  if (!phone || !date || !time) { toast('Fill phone, date and time', '⚠️'); return; }
+
+  const entry = { id: Date.now(), number: prefix + phone.replace(/\D/g,''), name, date, time, priority };
+  scheduled.push(entry);
+  scheduled.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  calls.unshift({ id: entry.id, number: entry.number, name, time, status: 'scheduled', duration: 0 });
+
+  renderQueue(); renderLog(); updateStats();
+  document.getElementById('sPhone').value = '';
+  document.getElementById('sName').value = '';
+  toast(`Scheduled ${name} for ${date} ${time}`, '🕐');
+}
+
+function removeScheduled(id) {
+  scheduled = scheduled.filter(s => s.id !== id);
+  calls = calls.filter(c => !(c.id === id && c.status === 'scheduled'));
+  renderQueue(); renderLog(); updateStats();
+}
+
+// ── Render ──
+function renderLog() {
+  const c = document.getElementById('logContainer');
+  if (!calls.length) { c.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No calls yet.</div></div>'; return; }
+  c.innerHTML = '<table class="log-table"><thead><tr><th>Name</th><th>Number</th><th>Time</th><th>Status</th><th>Duration</th></tr></thead><tbody>' +
+    calls.map(c => `<tr>
+      <td>${c.name}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.8rem">${c.number}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.76rem;color:var(--muted)">${c.time}</td>
+      <td><span class="status-pill pill-${c.status.replace('-','')}">${statusLabel(c.status)}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.8rem">${c.duration ? c.duration+'s' : '—'}</td>
+    </tr>`).join('') + '</tbody></table>';
+}
+
+function renderQueue() {
+  const c = document.getElementById('queueContainer');
+  document.getElementById('qCount').textContent = scheduled.length + ' pending';
+  if (!scheduled.length) { c.innerHTML = '<div class="empty-state"><div class="empty-icon">🕐</div><div class="empty-text">No calls scheduled.</div></div>'; return; }
+  c.innerHTML = '<div class="queue-list">' + scheduled.map(s => {
+    const dt = new Date(s.date + 'T' + s.time);
+    return `<div class="queue-item">
+      <div class="q-time"><div class="q-time-h">${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div><div class="q-time-d">${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div></div>
+      <div class="q-info"><div class="q-name">${s.name}</div><div class="q-phone">${s.number}</div><div style="font-size:0.68rem;font-family:'DM Mono',monospace;color:${{high:'var(--accent)',medium:'var(--gold)',low:'var(--muted)'}[s.priority]}">${{high:'🔴 High',medium:'🟡 Medium',low:'🔵 Low'}[s.priority]}</div></div>
+      <button class="btn-remove" onclick="removeScheduled(${s.id})">✕</button>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function updateStats() {
+  document.getElementById('sTot').textContent = calls.length;
+  document.getElementById('sConn').textContent = connectedCount;
+  document.getElementById('sSched').textContent = scheduled.length;
+  const done = calls.filter(c=>c.duration>0);
+  document.getElementById('sAvg').textContent = done.length ? Math.round(totalDuration/done.length)+'s' : '0s';
+}
+
+function statusLabel(s) {
+  return {calling:'⟳ Calling','in-progress':'● Live',connected:'● Live',completed:'✓ Done',failed:'✗ Failed',busy:'⊘ Busy','no-answer':'⊘ No Answer',scheduled:'◷ Scheduled',canceled:'✗ Canceled'}[s] || s;
+}
+
+// ── Export ──
+function exportCSV() {
+  if (!calls.length) { toast('No calls to export','⚠️'); return; }
+  const rows = calls.map(c=>`"${c.name}","${c.number}","${c.time}","${c.status}",${c.duration}`);
+  dl('Name,Number,Time,Status,Duration_s\n'+rows.join('\n'), `calls_${Date.now()}.csv`, 'text/csv');
+  toast('Exported call log CSV','📊');
+}
+function exportJSON() {
+  dl(JSON.stringify({exported:new Date(),calls,scheduled},null,2), `session_${Date.now()}.json`, 'application/json');
+  toast('Exported session JSON','📄');
+}
+function exportSchedule() {
+  if (!scheduled.length) { toast('No scheduled calls','⚠️'); return; }
+  const rows = scheduled.map(s=>`"${s.name}","${s.number}","${s.date}","${s.time}","${s.priority}"`);
+  dl('Name,Number,Date,Time,Priority\n'+rows.join('\n'), `schedule_${Date.now()}.csv`, 'text/csv');
+  toast('Exported schedule CSV','🗓️');
+}
+function dl(content, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; a.click();
+}
+
+// ── Helpers ──
+function now() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function pad(n) { return String(n).padStart(2,'0'); }
+function showError(msg) { const e=document.getElementById('errorChip'); e.textContent='⚠️ '+msg; e.style.display='block'; }
+function hideError() { document.getElementById('errorChip').style.display='none'; }
+function toast(msg, icon='✅') {
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  document.getElementById('toastIcon').textContent=icon;
+  t.classList.add('show'); clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+</body>
+</html>
